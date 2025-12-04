@@ -1,0 +1,112 @@
+The campus addresses of the students whose name is "Amy”
+MATCH (s:Student {name: 'Amy'})
+WHERE s.c_addr IS NOT NULL
+RETURN s.snum AS snum, s.name AS name, s.c_addr AS campus_address;
+
+The major’s names and levels of the students whose name is "Gail”
+MATCH (s:Student)-[:Major]->(d:Degree)
+WHERE s.name = 'Gail'
+RETURN DISTINCT d.name AS major_name, d.level AS major_level;
+
+The numbers and names of all courses offered by the department of Computer Science, order by course number
+MATCH (d:Department {name: "Computer Science"})-[:Offer]->(c:Courses)
+RETURN c.number AS course_number, c.name AS course_name
+ORDER BY c.number;
+
+The names of the students enrolled in Fall2022 semester.
+MATCH (s:Student)-[r:Register]->(c:Courses)
+WHERE r.regtime = 'Fall2022'
+RETURN DISTINCT s.name AS student_name;
+
+All degree names and levels administered by the department Computer Science, order by degree level
+MATCH (d:Department {name: "Computer Science"})-[:Administer]->(c:Degree)
+RETURN c.name AS course_name, c.level AS course_level
+ORDER By c.level
+
+The snums and names of all students who have a minor, order by student snum
+MATCH (s:Student)-[m:Minor]->(d:Degree)
+RETURN s.snum AS student_number, s.name AS name
+ORDER BY s.snum
+The names and snums of all non-undergraduate students ever enrolled in course “Database”, order by snum. (“non-undergraduate students” means the major degrees of these students are MS or PhD levels)
+MATCH (s:Student)-[:Register]->(c:Courses {name: 'Database'}),
+(s)-[:Major]->(d:Degree)
+WHERE d.level IN ['MS','PHD']
+RETURN DISTINCT s.snum AS snum, s.name AS name
+ORDER BY s.snum;
+
+
+
+
+The names, snums and SSNs of the students whose name contains letter “n” or “N”, order by snum
+MATCH (s: Student)
+WHERE s.name CONTAINS 'n' OR s.name CONTAINS 'N'
+RETURN s.snum AS snum, s.name AS name, s.ssn AS ssn
+ORDER BY s.snum;
+
+The names, snums and SSNs of the students whose name is between “Amy” and “Nicole” (including Amy and Nicole), order by name
+MATCH (s: Student)
+WHERE s.name >= 'Amy'
+AND s.name <= 'Nicole'
+RETURN s.name AS name, s.snum AS snum, s.ssn AS ssn
+ORDER BY s.name;
+
+The course number, name and the number of students ever registered for each course, order by course number (if a course has no student registered, the count should be 0)
+MATCH (s:Student)-[r:Register]->(c:Courses)
+RETURN COUNT(r) AS count, c.number AS course_number, c.name AS name
+
+The count of female students who major or minor in Software Engineering degrees at any level
+MATCH (s: Student)-[m:Major]->(:Degree), (s)-[:Minor]->(d:Degree)
+Where s.gender = 'F'
+AND d.name = "Software Engineering"
+RETURN COUNT(*)
+
+The degree name, degree level, and number of students of the least popular majors (I.e., the major with the lowest number of students), order by degree name if there is a tie
+MATCH (s:Student)-[:Major]->(d:Degree)
+WITH d, count(s) AS studentCount
+WITH min(studentCount) AS minCount, collect({deg:d, studentCount:studentCount}) AS rows
+UNWIND rows AS r
+WITH r.deg AS d, r.studentCount AS studentCount, minCount
+WHERE studentCount = minCount
+RETURN d.name AS degree_name, d.level AS degree_level, studentCount
+ORDER BY degree_name;
+
+
+
+The degree name, degree level, and number of students of the least popular degrees (I.e., the degree program with the lowest number of students taking it as major or minor), order by degree name if there is a tie
+MATCH (s:Student)-[:Major|Minor]->(d:Degree)
+WITH d, count(s) AS studentCount
+WITH min(studentCount) AS minCount, collect({deg:d, studentCount:studentCount}) AS rows
+UNWIND rows AS r
+WITH r.deg AS d, r.studentCount AS studentCount, minCount
+WHERE studentCount = minCount
+RETURN d.name AS degree_name, d.level AS degree_level, studentCount
+ORDER BY degree_name;
+
+The numbers and names of courses and their corresponding average grades from students registered in the past semesters.
+MATCH (s:Student)-[r:Register]->(c:Courses)
+RETURN c.name as Name, c.number as Number, avg(r.grade) AS average_grade
+
+The count of female students who major or minor in a degree managed by LAS departments
+MATCH (s: Student)-[m:Major |Minor]->(d:Degree), (dep: Department)-[:Administer]->(d)
+Where s.gender = 'F'
+AND dep.college = "LAS"
+RETURN COUNT(*)
+
+The name and level of degrees that have more male students than female students (major or minor)
+MATCH (d:Degree)
+OPTIONAL MATCH (d)<-[:Major|Minor]-(s:Student)
+WITH d,
+count(DISTINCT CASE WHEN s.gender = 'M' THEN s.snum END) AS maleCount,
+count(DISTINCT CASE WHEN s.gender = 'F' THEN s.snum END) AS femaleCount
+WHERE maleCount > femaleCount
+RETURN d.name AS name, d.level AS level, maleCount, femaleCount
+
+ The shortest paths between “Lisa” and “Computer Science” (ignore the directions of all edges). Note: “Lisa” is a student name
+MATCH (s:Student {name: 'Lisa'}), (d:Department {name: 'Computer Science'})
+MATCH p = shortestPath((s)-[*]-(d))
+RETURN p;
+
+ All the adjacent nodes of “Lisa” (ignore the directions of all edges). Note: “Lisa” is a student name
+MATCH (s:Student {name: 'Lisa'})-[]-(n)
+RETURN DISTINCT n
+

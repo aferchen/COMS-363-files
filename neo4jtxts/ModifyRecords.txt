@@ -1,0 +1,32 @@
+1. Change the name of the student with ssn = 144673371 to Scott
+MATCH (s:Student {ssn:144673371}) SET s.name = 'Scott'
+
+2. Change the major of the student with ssn = 144673371 to Computer
+Science, Master.
+MATCH (s:Student{ssn:144673371})-[:Major]->(d:Degree) SET d.name = 'Computer Science', d.level = 'Master'
+
+3. Delete all registration records that were in “Summer2024”
+MATCH ()-[r:Register]->()
+WHERE r.regtime = 'Summer2024'
+DELETE r;
+
+
+4. Delete the “Applied Mathematics” department and any degrees “Applied
+Mathematics” department is administering. Delete all edges associated with the
+department and degrees, too.
+MATCH (d:Department {name:'Applied Mathematics'})
+OPTIONAL MATCH (d)-[:Administer]->(deg:Degree)
+DETACH DELETE d, deg;
+
+
+5. If a group of courses have the same level and department_code,
+only keep the one with the smallest course number and delete the rest. If a
+course is deleted, all the edges associated with the courses should also be
+Deleted
+MATCH (c: Courses)
+WITH c.department_code AS dept, c.level AS lvl, c
+ORDER BY dept, lvl, c.number ASC
+WITH dept, lvl, collect(c) AS courses
+UNWIND courses[1..] AS toDelete
+DETACH DELETE toDelete;
+
